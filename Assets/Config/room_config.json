@@ -1,0 +1,80 @@
+
+{
+  "roomName": "TUHH_Thesis_Room",
+  "coordinateSystem": "SPAT",
+  "coordinateUnit": "metres",
+  "speakers": [
+    {
+      "id": 1,
+      "channel": 1,
+      "name": "Main Left",
+      "position": { "x": -4, "y": 4, "z": 3 }
+    },
+    {
+      "id": 2,
+      "channel": 2,
+      "name": "Main Right",
+      "position": { "x": 4, "y": 4, "z": 3 }
+    },
+    {
+      "id": 3,
+      "channel": 3,
+      "name": "L&R Surround 1",
+      "position": { "x": 0, "y": 4, "z": 3 }
+    },
+    {
+      "id": 4,
+      "channel": 4,
+      "name": "L&R Surround 2",
+      "position": { "x": -2, "y": 3, "z": 1 }
+    },
+    {
+      "id": 5,
+      "channel": 5,
+      "name": "L&R Surround 3",
+      "position": { "x": 2, "y": 3, "z": 1 }
+    },
+    {
+      "id": 6,
+      "channel": 6,
+      "name": "L&R Surround 4",
+      "position": { "x": -4, "y": 0, "z": 2 }
+    },
+    {
+      "id": 7,
+      "channel": 7,
+      "name": "L&R Surround 5",
+      "position": { "x": 4, "y": 0, "z": 2 }
+    },
+    {
+      "id": 8,
+      "channel": 8,
+      "name": "L&R Surround 6",
+      "position": { "x": -2, "y": -3, "z": 1 }
+    },
+    {
+      "id": 9,
+      "channel": 9,
+      "name": "L&R Surround 7",
+      "position": { "x": 2, "y": -3, "z": 1 }
+    },
+    {
+      "id": 10,
+      "channel": 10,
+      "name": "L&R Surround 8",
+      "position": { "x": -4, "y": -4, "z": 2 }
+    },
+    {
+      "id": 11,
+      "channel": 11,
+      "name": "L&R Surround 9",
+      "position": { "x": 0, "y": -4, "z": 2 }
+    },
+    {
+      "id": 12,
+      "channel": 12,
+      "name": "L&R Surround 10",
+      "position": { "x": 4, "y": -4, "z": 2 }
+    }
+  ]
+}
