@@ -51,6 +51,26 @@ public class AudioSphereController : MonoBehaviour
         transform.position = unityPosition;
     }
 
+    public void RequestPositionChange(Vector3 unityPosition)
+    {
+        if (!CanSendCommand())
+            return;
+
+        Vector3 spatPosition =
+            CoordinateConverter.UnityToSpat(unityPosition);
+
+        spatClient.SendSourcePosition(
+            sourceIndex,
+            spatPosition
+        );
+
+        Debug.Log(
+            $"Unity requested position change for source " +
+            $"{sourceIndex}. " +
+            $"Unity: {unityPosition}, SPAT: {spatPosition}"
+        );
+    }
+
     public void SetSourceColor(Color sourceColor)
     {
         Renderer[] renderers =
@@ -199,5 +219,23 @@ public class AudioSphereController : MonoBehaviour
     private void TestUnmute()
     {
         RequestMuteChange(false);
+    }
+
+    [ContextMenu("Test/Move Source +1m Unity X")]
+    private void TestMoveSourceRight()
+    {
+        Vector3 targetPosition =
+            transform.position + Vector3.right;
+
+        RequestPositionChange(targetPosition);
+    }
+
+    [ContextMenu("Test/Move Source +1m Unity Z")]
+    private void TestMoveSourceForward()
+    {
+        Vector3 targetPosition =
+            transform.position + Vector3.forward;
+
+        RequestPositionChange(targetPosition);
     }
 }

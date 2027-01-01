@@ -116,6 +116,51 @@ public class SpatOscClient : MonoBehaviour
         }
     }
 
+
+    public void SendSourcePosition(
+        int sourceIndex,
+        Vector3 spatPosition)
+    {
+        if (!isInitialized || udpClient == null)
+        {
+            Debug.LogError(
+                "Cannot send position: OSC client is not initialized."
+            );
+            return;
+        }
+
+        if (sourceIndex < 1)
+        {
+            Debug.LogWarning("Invalid SPAT source index.");
+            return;
+        }
+
+        if (float.IsNaN(spatPosition.x) ||
+            float.IsNaN(spatPosition.y) ||
+            float.IsNaN(spatPosition.z) ||
+            float.IsInfinity(spatPosition.x) ||
+            float.IsInfinity(spatPosition.y) ||
+            float.IsInfinity(spatPosition.z))
+        {
+            Debug.LogWarning("Invalid SPAT source position.");
+            return;
+        }
+
+        string address = $"/source/{sourceIndex}/xyz";
+
+        SendMessage(
+            address,
+            spatPosition.x,
+            spatPosition.y,
+            spatPosition.z
+        );
+
+        Debug.Log(
+            $"Requested SPAT position update for source {sourceIndex}: " +
+            $"{spatPosition}"
+        );
+    }
+
     private void ReceiveMessages()
     {
         if (!isInitialized || udpClient == null)

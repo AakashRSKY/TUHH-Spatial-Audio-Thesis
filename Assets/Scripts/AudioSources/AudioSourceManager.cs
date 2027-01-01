@@ -233,7 +233,7 @@ public class AudioSourceManager : MonoBehaviour
             out GameObject sphere))
         {
             Vector3 initialPosition = state.hasPosition
-                ? ConvertToUnityCoordinates(state.spatPosition)
+                ? CoordinateConverter.SpatToUnity(state.spatPosition)
                 : Vector3.zero;
 
             sphere = Instantiate(
@@ -281,7 +281,7 @@ public class AudioSourceManager : MonoBehaviour
         if (state.hasPosition)
         {
             sphereController.SetSpatPosition(
-                ConvertToUnityCoordinates(state.spatPosition)
+                CoordinateConverter.SpatToUnity(state.spatPosition)
             );
         }
 
@@ -299,18 +299,6 @@ public class AudioSourceManager : MonoBehaviour
                 state.hasMute
             );
         }
-    }
-
-    private Vector3 ConvertToUnityCoordinates(
-        Vector3 spatPosition)
-    {
-        // SPAT: X, Y, Z (Z is vertical)
-        // Unity: X, Y, Z (Y is vertical)
-        return new Vector3(
-            spatPosition.x,
-            spatPosition.z,
-            spatPosition.y
-        );
     }
 
     public GameObject GetSource(int sourceIndex)
