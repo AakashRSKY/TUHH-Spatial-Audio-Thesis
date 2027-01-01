@@ -17,9 +17,28 @@ public class AudioSphereController : MonoBehaviour
     [SerializeField] private bool swapYAndZ = true;
     [SerializeField] private Vector3 coordinateOffset = Vector3.zero;
 
+    [Header("Source Identity")]
+    [SerializeField] private string sourceName = "Audio Source";
+
+    [Header("Audio Parameters")]
+    [SerializeField] private float gainDb = 0f;
+    [SerializeField] private bool isMuted = false;
+
     private Vector3 lastSentPosition;
     private float updateTimer;
     private bool hasSentInitialPosition;
+
+    public int SourceIndex => sourceIndex;
+    public string SourceName => sourceName;
+    public float GainDb => gainDb;
+    public bool IsMuted => isMuted;
+
+    public void ConfigureSource(SpatOscClient client, int index, string name)
+    {
+        spatClient = client;
+        sourceIndex = index;
+        sourceName = name;
+    }
 
     private void Start()
     {
@@ -54,6 +73,58 @@ public class AudioSphereController : MonoBehaviour
         Debug.Log(
             $"AudioSphereController: Connected to SPAT source {sourceIndex}."
         );
+    }
+
+    public void RenameSource(string newName)
+    {
+        if (string.IsNullOrWhiteSpace(newName))
+        {
+            Debug.LogWarning("Source name cannot be empty.");
+            return;
+        }
+
+        sourceName = newName.Trim();
+        gameObject.name = $"AudioSource_{sourceIndex}_{sourceName}";
+
+        if (spatClient != null && spatClient.IsInitialized)
+        {
+            spatClient.SendMessage(
+                $"/source/{sourceIndex}/name",
+                sourceName
+            );
+        }
+
+        Debug.Log($"Source {sourceIndex} renamed to {sourceName}.");
+    }
+
+    public void SetGain(float newGainDb)
+    {
+        gainDb = Mathf.Clamp(newGainDb, -60f, 12f);
+
+        if (spatClient != null && spatClient.IsInitialized)
+        {
+            spatClient.SendMessage(
+                $"/source/{sourceIndex}/gain",
+                gainDb
+            );
+        }
+
+        Debug.Log($"Source {sourceIndex} gain set to {gainDb} dB.");
+    }
+
+    public void SetMuted(bool muted)
+    {
+        isMuted = muted;
+
+        if (spatClient != null && spatClient.IsInitialized)
+        {
+            spatClient.SendMessage(
+                $"/source/{sourceIndex}/mute",
+                muted ? 1 : 0
+            );
+        }
+
+        Debug.Log($"Source {sourceIndex} mute state: {isMuted}.");
     }
 
     private void OnDestroy()

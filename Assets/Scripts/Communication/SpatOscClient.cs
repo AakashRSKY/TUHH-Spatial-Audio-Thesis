@@ -24,6 +24,7 @@ public class SpatOscClient : MonoBehaviour
     private bool isInitialized;
 
     public event Action<int, Vector3> SourcePositionReceived;
+    public event Action<string, object[]> OscMessageReceived;
 
     public bool IsInitialized => isInitialized;
 
@@ -397,11 +398,19 @@ public class SpatOscClient : MonoBehaviour
 
         return BitConverter.ToSingle(bytes, 0);
     }
-
+    
     private void ProcessIncomingMessage(
         string address,
         List<object> arguments)
     {
+        // Publish every successfully parsed OSC message.
+        // Other components can subscribe to this event.
+        OscMessageReceived?.Invoke(
+            address,
+            arguments.ToArray()
+        );
+
+        // Existing SPAT position processing.
         string[] parts = address.Split('/');
 
         if (parts.Length != 4 ||
@@ -427,7 +436,6 @@ public class SpatOscClient : MonoBehaviour
         float azimuthRad = azimuth * Mathf.Deg2Rad;
         float elevationRad = elevation * Mathf.Deg2Rad;
 
-        // SPAT Cartesian coordinates.
         float x = distance *
                 Mathf.Sin(azimuthRad) *
                 Mathf.Cos(elevationRad);
@@ -472,5 +480,11 @@ public class SpatOscClient : MonoBehaviour
     private void SendProjectDumpRequest()
     {
         SendMessage("/global/project/dump");
+    }
+
+    [ContextMenu("Test - Get SPAT Source Count")]
+    private void TestGetSourceCount()
+    {
+        SendMessage("/global/project/source/count/get", 0);
     }
 }
