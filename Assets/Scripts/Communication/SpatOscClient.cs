@@ -474,12 +474,22 @@ public class SpatOscClient : MonoBehaviour
         }
     }
 
-    // Temporary diagnostic command.
-    // Run this from the component's Inspector context menu.
-    [ContextMenu("Send SPAT Project Dump Request")]
-    private void SendProjectDumpRequest()
+    [ContextMenu("Request SPAT Source IDs")]
+    private void RequestSourceIds()
     {
-        SendMessage("/global/project/dump");
+        SendMessage("/global/project/source/remotenumber/?");
+    }
+
+    [ContextMenu("Request All SPAT Sources")]
+    private void RequestAllSources()
+    {
+        SendMessage("/source/*/dump");
+    }
+
+    [ContextMenu("Request SPAT Source 1 Dump")]
+    private void RequestSource1Dump()
+    {
+        SendMessage("/source/1/dump");
     }
 
     [ContextMenu("Test - Get SPAT Source Count")]

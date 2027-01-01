@@ -1,245 +1,203 @@
 
 using UnityEngine;
+using TMPro;
 
 public class AudioSphereController : MonoBehaviour
 {
-    [Header("SPAT Connection")]
-    [SerializeField] private SpatOscClient spatClient;
-
     [Header("SPAT Source")]
-    [SerializeField] private int sourceIndex = 1;
-
-    [Header("Position Update")]
-    [SerializeField] private float updateInterval = 0.05f;
-    [SerializeField] private float positionThreshold = 0.01f;
-
-    [Header("Coordinate Mapping")]
-    [SerializeField] private bool swapYAndZ = true;
-    [SerializeField] private Vector3 coordinateOffset = Vector3.zero;
-
-    [Header("Source Identity")]
+    [SerializeField] private int sourceIndex;
     [SerializeField] private string sourceName = "Audio Source";
 
-    [Header("Audio Parameters")]
-    [SerializeField] private float gainDb = 0f;
-    [SerializeField] private bool isMuted = false;
-
-    private Vector3 lastSentPosition;
-    private float updateTimer;
-    private bool hasSentInitialPosition;
+    [Header("Source Label")]
+    [SerializeField] private TMP_Text sourceLabel;
 
     public int SourceIndex => sourceIndex;
     public string SourceName => sourceName;
+
+    [Header("Audio Parameters")]
+    [SerializeField] private float gainDb;
+    [SerializeField] private bool isMuted;
+
     public float GainDb => gainDb;
     public bool IsMuted => isMuted;
 
-    public void ConfigureSource(SpatOscClient client, int index, string name)
+    [Header("SPAT Connection")]
+    [SerializeField] private SpatOscClient spatClient;
+
+    public void ConfigureSource(
+        SpatOscClient client,
+        int index,
+        string name)
     {
         spatClient = client;
         sourceIndex = index;
         sourceName = name;
+
+        UpdateObjectName();
+        UpdateLabel();
     }
 
-    private void Start()
+    public void UpdateSourceIdentity(int index, string name)
+    {
+        sourceIndex = index;
+        sourceName = name;
+
+        UpdateObjectName();
+        UpdateLabel();
+    }
+
+    public void SetSpatPosition(Vector3 unityPosition)
+    {
+        transform.position = unityPosition;
+    }
+
+    public void SetSourceColor(Color sourceColor)
+    {
+        Renderer[] renderers =
+            GetComponentsInChildren<Renderer>();
+
+        foreach (Renderer sphereRenderer in renderers)
+        {
+            MaterialPropertyBlock propertyBlock =
+                new MaterialPropertyBlock();
+
+            sphereRenderer.GetPropertyBlock(propertyBlock);
+
+            propertyBlock.SetColor(
+                "_BaseColor",
+                sourceColor
+            );
+
+            propertyBlock.SetColor(
+                "_Color",
+                sourceColor
+            );
+
+            sphereRenderer.SetPropertyBlock(propertyBlock);
+        }
+    }
+
+    private void UpdateObjectName()
+    {
+        gameObject.name =
+            $"AudioSource_{sourceIndex}_{sourceName}";
+    }
+
+    private void UpdateLabel()
+    {
+        if (sourceLabel == null)
+        {
+            sourceLabel = GetComponentInChildren<TMP_Text>(true);
+        }
+
+        if (sourceLabel == null)
+        {
+            Debug.LogWarning(
+                $"Source label missing on source {sourceIndex}."
+            );
+            return;
+        }
+
+        string gainText = $"{gainDb:0.0} dB";
+        string muteText = isMuted ? "MUTED" : "ACTIVE";
+
+        sourceLabel.text = 
+            $"{sourceIndex} | {sourceName}\n" +
+            $"Gain: {gainText} | {muteText}";
+    }
+
+    public void UpdateAudioParameters(
+        float newGainDb,
+        bool newIsMuted,
+        bool hasGain,
+        bool hasMute)
+    {
+        if (hasGain)
+            gainDb = newGainDb;
+
+        if (hasMute)
+            isMuted = newIsMuted;
+
+        UpdateLabel();
+    }
+
+    public void RequestGainChange(float newGainDb)
+    {
+        if (!CanSendCommand())
+            return;
+
+        if (float.IsNaN(newGainDb) ||
+            float.IsInfinity(newGainDb))
+        {
+            Debug.LogWarning("Invalid gain value.");
+            return;
+        }
+
+        string address = $"/source/{sourceIndex}/gain";
+
+        spatClient.SendMessage(address, newGainDb);
+
+        Debug.Log(
+            $"Requested gain change for source {sourceIndex}: " +
+            $"{newGainDb:0.0} dB"
+        );
+    }
+
+    public void RequestMuteChange(bool newIsMuted)
+    {
+        if (!CanSendCommand())
+            return;
+
+        string address = $"/source/{sourceIndex}/mute";
+
+        int muteValue = newIsMuted ? 1 : 0;
+
+        spatClient.SendMessage(address, muteValue);
+
+        Debug.Log(
+            $"Requested mute change for source {sourceIndex}: " +
+            $"{newIsMuted}"
+        );
+    }
+
+    private bool CanSendCommand()
     {
         if (spatClient == null)
         {
-            spatClient = FindFirstObjectByType<SpatOscClient>();
+            Debug.LogError("SPAT client reference is missing.");
+            return false;
         }
 
-        if (spatClient == null)
+        if (!spatClient.IsInitialized)
         {
-            Debug.LogError(
-                "AudioSphereController: SpatOscClient not found."
-            );
-
-            enabled = false;
-            return;
+            Debug.LogWarning("SPAT client is not initialized.");
+            return false;
         }
 
         if (sourceIndex < 1)
         {
-            Debug.LogError(
-                "SPAT source index must be 1 or higher."
-            );
-
-            enabled = false;
-            return;
+            Debug.LogWarning("Invalid SPAT source index.");
+            return false;
         }
 
-        // Subscribe to incoming SPAT position updates.
-        spatClient.SourcePositionReceived += OnSpatPositionReceived;
-
-        Debug.Log(
-            $"AudioSphereController: Connected to SPAT source {sourceIndex}."
-        );
+        return true;
     }
 
-    public void RenameSource(string newName)
+    [ContextMenu("Test/Set Gain to -6 dB")]
+    private void TestGain()
     {
-        if (string.IsNullOrWhiteSpace(newName))
-        {
-            Debug.LogWarning("Source name cannot be empty.");
-            return;
-        }
-
-        sourceName = newName.Trim();
-        gameObject.name = $"AudioSource_{sourceIndex}_{sourceName}";
-
-        if (spatClient != null && spatClient.IsInitialized)
-        {
-            spatClient.SendMessage(
-                $"/source/{sourceIndex}/name",
-                sourceName
-            );
-        }
-
-        Debug.Log($"Source {sourceIndex} renamed to {sourceName}.");
+        RequestGainChange(-6f);
     }
 
-    public void SetGain(float newGainDb)
+    [ContextMenu("Test/Mute Source")]
+    private void TestMute()
     {
-        gainDb = Mathf.Clamp(newGainDb, -60f, 12f);
-
-        if (spatClient != null && spatClient.IsInitialized)
-        {
-            spatClient.SendMessage(
-                $"/source/{sourceIndex}/gain",
-                gainDb
-            );
-        }
-
-        Debug.Log($"Source {sourceIndex} gain set to {gainDb} dB.");
+        RequestMuteChange(true);
     }
 
-    public void SetMuted(bool muted)
+    [ContextMenu("Test/Unmute Source")]
+    private void TestUnmute()
     {
-        isMuted = muted;
-
-        if (spatClient != null && spatClient.IsInitialized)
-        {
-            spatClient.SendMessage(
-                $"/source/{sourceIndex}/mute",
-                muted ? 1 : 0
-            );
-        }
-
-        Debug.Log($"Source {sourceIndex} mute state: {isMuted}.");
-    }
-
-    private void OnDestroy()
-    {
-        if (spatClient != null)
-        {
-            spatClient.SourcePositionReceived -= OnSpatPositionReceived;
-        }
-    }
-
-    private void Update()
-    {
-        if (spatClient == null || !spatClient.IsInitialized)
-            return;
-
-        updateTimer += Time.deltaTime;
-
-        if (updateTimer < updateInterval)
-            return;
-
-        updateTimer = 0f;
-
-        Vector3 spatPosition = ConvertToSpatCoordinates(
-            transform.position
-        );
-
-        if (!hasSentInitialPosition ||
-            Vector3.Distance(
-                spatPosition,
-                lastSentPosition
-            ) > positionThreshold)
-        {
-            SendPosition(spatPosition);
-        }
-    }
-
-    // Receives position updates from SPAT.
-    private void OnSpatPositionReceived(
-        int receivedSourceIndex,
-        Vector3 spatPosition)
-    {
-        // Ignore updates belonging to other sources.
-        if (receivedSourceIndex != sourceIndex)
-            return;
-
-        // Convert SPAT coordinates into Unity coordinates.
-        Vector3 unityPosition = ConvertToUnityCoordinates(
-            spatPosition
-        );
-
-        // Update the sphere position.
-        transform.position = unityPosition;
-
-        // Prevent Unity from immediately sending the same
-        // position back to SPAT.
-        lastSentPosition = spatPosition;
-        hasSentInitialPosition = true;
-
-        Debug.Log(
-            $"SPAT source {sourceIndex} updated Unity position: " +
-            $"{unityPosition}"
-        );
-    }
-
-    private Vector3 ConvertToSpatCoordinates(
-        Vector3 unityPosition)
-    {
-        Vector3 position;
-
-        if (swapYAndZ)
-        {
-            position = new Vector3(
-                unityPosition.x,
-                unityPosition.z,
-                unityPosition.y
-            );
-        }
-        else
-        {
-            position = unityPosition;
-        }
-
-        return position + coordinateOffset;
-    }
-
-    private Vector3 ConvertToUnityCoordinates(
-        Vector3 spatPosition)
-    {
-        // Reverse the coordinate offset.
-        Vector3 position = spatPosition - coordinateOffset;
-
-        if (swapYAndZ)
-        {
-            position = new Vector3(
-                position.x,
-                position.z,
-                position.y
-            );
-        }
-
-        return position;
-    }
-
-    private void SendPosition(Vector3 position)
-    {
-        string address = $"/source/{sourceIndex}/xyz";
-
-        spatClient.SendMessage(
-            address,
-            position.x,
-            position.y,
-            position.z
-        );
-
-        lastSentPosition = position;
-        hasSentInitialPosition = true;
+        RequestMuteChange(false);
     }
 }
